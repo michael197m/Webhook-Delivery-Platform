@@ -1,53 +1,71 @@
 <% content_for :title, "New Webhook Subscription" %>
 
-<h1>New Webhook Subscription</h1>
+<%= page_header(
+  eyebrow: "Connect endpoint",
+  title: "New subscription",
+  description: "Route a topic to an HTTP endpoint with signing and rate limiting built in."
+) %>
 
-<% if @webhook_subscription.errors.any? %>
-  <section aria-labelledby="validation-errors">
-    <h2 id="validation-errors">
-      <%= pluralize(@webhook_subscription.errors.count, "error") %>
-      prevented this webhook subscription from being saved
-    </h2>
-    <ul>
-      <% @webhook_subscription.errors.full_messages.each do |message| %>
-        <li><%= message %></li>
-      <% end %>
-    </ul>
+<div class="form-shell">
+  <section class="panel form-card">
+    <div class="form-card__header">
+      <h2>Endpoint configuration</h2>
+      <p>Define which events this destination should receive.</p>
+    </div>
+
+    <% if @webhook_subscription.errors.any? %>
+      <section class="error-panel" aria-labelledby="validation-errors">
+        <h2 id="validation-errors"><%= pluralize(@webhook_subscription.errors.count, "error") %> prevented this subscription from being saved</h2>
+        <ul><% @webhook_subscription.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+      </section>
+    <% end %>
+
+    <%= form_with model: @webhook_subscription do |form| %>
+      <div class="field">
+        <%= form.label :shop_id, "Shop" %>
+        <%= form.collection_select :shop_id, @shops, :id, :name, { prompt: "Select a shop" }, required: true %>
+      </div>
+      <div class="field">
+        <%= form.label :topic %>
+        <%= form.text_field :topic, required: true, placeholder: "e.g. order.created" %>
+        <span class="field-hint">Use a consistent domain.action naming convention.</span>
+      </div>
+      <div class="field">
+        <%= form.label :endpoint_url, "Endpoint URL" %>
+        <%= form.url_field :endpoint_url, required: true, placeholder: "https://example.com/webhooks" %>
+      </div>
+      <div class="field">
+        <%= form.label :max_deliveries_per_minute, "Maximum deliveries per minute" %>
+        <%= form.number_field :max_deliveries_per_minute, min: 1, required: true %>
+        <span class="field-hint">Excess deliveries remain queued until capacity is available.</span>
+      </div>
+      <div class="field">
+        <%= form.label :secret, "Signing secret (optional)" %>
+        <%= form.password_field :secret, autocomplete: "new-password", placeholder: "Generated automatically when left blank" %>
+      </div>
+      <div class="field checkbox-field">
+        <%= form.check_box :active %>
+        <%= form.label :active do %>
+          Activate immediately
+          <small>Events matching this topic can be delivered as soon as the subscription is saved.</small>
+        <% end %>
+      </div>
+      <div class="form-footer">
+        <%= form.submit "Create subscription" %>
+        <%= link_to "Cancel", webhook_subscriptions_path, class: "button button--secondary" %>
+      </div>
+    <% end %>
   </section>
-<% end %>
 
-<%= form_with model: @webhook_subscription do |form| %>
-  <div>
-    <%= form.label :shop_id, "Shop" %>
-    <%= form.collection_select :shop_id, @shops, :id, :name, prompt: "Select a shop" %>
-  </div>
-
-  <div>
-    <%= form.label :topic %>
-    <%= form.text_field :topic, required: true %>
-  </div>
-
-  <div>
-    <%= form.label :endpoint_url, "Endpoint URL" %>
-    <%= form.url_field :endpoint_url, required: true %>
-  </div>
-
-  <div>
-    <%= form.check_box :active %>
-    <%= form.label :active %>
-  </div>
-
-  <div>
-    <%= form.label :max_deliveries_per_minute, "Maximum Deliveries per Minute" %>
-    <%= form.number_field :max_deliveries_per_minute, min: 1, required: true %>
-  </div>
-
-  <div>
-    <%= form.label :secret, "Secret (optional)" %>
-    <%= form.password_field :secret, autocomplete: "new-password" %>
-  </div>
-
-  <%= form.submit "Create Webhook Subscription" %>
-<% end %>
-
-<p><%= link_to "Back to Webhook Subscriptions", webhook_subscriptions_path %></p>
+  <aside class="panel form-aside">
+    <div class="stat-icon"><%= ui_icon(:link, size: 18) %></div>
+    <h3>Endpoint checklist</h3>
+    <p>For reliable delivery, your receiver should meet these requirements.</p>
+    <ul>
+      <li>Accept POST requests with a JSON body.</li>
+      <li>Return a 2xx response promptly.</li>
+      <li>Verify the HMAC-SHA256 signature.</li>
+      <li>Handle duplicate events idempotently.</li>
+    </ul>
+  </aside>
+</div>

@@ -1,25 +1,33 @@
 <% content_for :title, "Shops" %>
 
-<h1>Shops</h1>
+<%= page_header(
+  eyebrow: "Destinations",
+  title: "Shops",
+  description: "Manage the businesses publishing events through your webhook infrastructure."
+) do %>
+  <%= link_to new_shop_path, class: "button" do %>
+    <%= ui_icon(:plus, size: 16) %> New shop
+  <% end %>
+<% end %>
 
-<p>
-  <%= link_to "New Shop", new_shop_path %>
-  <%= link_to "Back to Dashboard", root_path %>
-</p>
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Name</th>
-      <th scope="col">Actions</th>
-    </tr>
-  </thead>
-  <tbody>
+<% if @shops.any? %>
+  <section class="shop-list" aria-label="Shops">
     <% @shops.each do |shop| %>
-      <tr>
-        <td><%= shop.name %></td>
-        <td><%= link_to "View", shop_path(shop) %></td>
-      </tr>
+      <%= link_to shop_path(shop), class: "shop-card" do %>
+        <div class="shop-card__top">
+          <span class="shop-avatar"><%= shop.name.first(2).upcase %></span>
+          <span class="shop-card__arrow"><%= ui_icon(:arrow, size: 18) %></span>
+        </div>
+        <h2><%= shop.name %></h2>
+        <p>View subscriptions and recent events</p>
+      <% end %>
     <% end %>
-  </tbody>
-</table>
+  </section>
+<% else %>
+  <section class="panel empty-state">
+    <div class="empty-state__icon"><%= ui_icon(:store, size: 24) %></div>
+    <h3>No shops yet</h3>
+    <p>Create your first shop to start publishing events and configuring webhook endpoints.</p>
+    <%= link_to "Create a shop", new_shop_path, class: "button" %>
+  </section>
+<% end %>

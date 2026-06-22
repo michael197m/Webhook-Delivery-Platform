@@ -1,90 +1,73 @@
 <% content_for :title, "Webhook Deliveries" %>
 
-<h1>Webhook Deliveries</h1>
+<%= page_header(
+  eyebrow: "Delivery operations",
+  title: "Webhook Deliveries",
+  description: "Monitor every outgoing request, investigate failures, and replay deliveries that need attention."
+) %>
 
-<nav aria-label="Delivery status filters">
-  <%= link_to "All",
-              webhook_deliveries_path(
-                shop_id: @shop_id,
-                topic: @topic,
-                limit: @limit
-              ) %>
-  <% %w[pending delivered retrying dead cancelled].each do |status| %>
-    <%= link_to status,
-                webhook_deliveries_path(
-                  status: status,
-                  shop_id: @shop_id,
-                  topic: @topic,
-                  limit: @limit
-                ) %>
-  <% end %>
-</nav>
+<section class="panel">
+  <div class="filter-bar">
+    <nav class="filter-tabs" aria-label="Delivery status filters">
+      <%= link_to "All", webhook_deliveries_path(shop_id: @shop_id, topic: @topic, limit: @limit), class: class_names("filter-tab", active: @status.blank?) %>
+      <% %w[pending delivered retrying dead cancelled].each do |status| %>
+        <%= link_to status, webhook_deliveries_path(status: status, shop_id: @shop_id, topic: @topic, limit: @limit), class: class_names("filter-tab", active: @status == status) %>
+      <% end %>
+    </nav>
 
-<%= form_with url: webhook_deliveries_path, method: :get do |form| %>
-  <%= form.hidden_field :status, value: @status if @status %>
-  <%= form.hidden_field :shop_id, value: @shop_id if @shop_id %>
-  <%= form.hidden_field :limit, value: @limit %>
-
-  <%= form.label :topic, "Topic" %>
-  <%= form.text_field :topic, value: @topic %>
-  <%= form.submit "Filter" %>
-<% end %>
-
-<p><%= link_to "Back to Dashboard", root_path %></p>
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">ID</th>
-      <th scope="col">Shop</th>
-      <th scope="col">Topic</th>
-      <th scope="col">Endpoint URL</th>
-      <th scope="col">Status</th>
-      <th scope="col">Attempt Count</th>
-      <th scope="col">Next Attempt At</th>
-      <th scope="col">Last Error</th>
-      <th scope="col">Created At</th>
-      <th scope="col">Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <% @webhook_deliveries.each do |delivery| %>
-      <tr>
-        <td><%= delivery.id %></td>
-        <td><%= link_to delivery.shop.name, shop_path(delivery.shop) %></td>
-        <td><%= link_to delivery.webhook_event.topic, webhook_event_path(delivery.webhook_event) %></td>
-        <td><%= delivery.webhook_subscription.endpoint_url %></td>
-        <td><%= delivery.status %></td>
-        <td><%= delivery.attempt_count %></td>
-        <td><%= delivery.next_attempt_at&.to_fs(:long) || "—" %></td>
-        <td><%= delivery.last_error.presence || "—" %></td>
-        <td><%= delivery.created_at.to_fs(:long) %></td>
-        <td><%= link_to "View", webhook_delivery_path(delivery) %></td>
-      </tr>
+    <%= form_with url: webhook_deliveries_path, method: :get, class: "filter-form" do |form| %>
+      <%= form.hidden_field :status, value: @status if @status %>
+      <%= form.hidden_field :shop_id, value: @shop_id if @shop_id %>
+      <%= form.hidden_field :limit, value: @limit %>
+      <div class="field">
+        <%= form.label :topic, "Topic" %>
+        <%= form.text_field :topic, value: @topic, placeholder: "e.g. order.created" %>
+      </div>
+      <%= form.submit "Apply filter", class: "button button--compact" %>
     <% end %>
-  </tbody>
-</table>
+  </div>
 
-<nav aria-label="Delivery pagination">
-  <% if @offset.positive? %>
-    <%= link_to "Previous",
-                webhook_deliveries_path(
-                  status: @status,
-                  shop_id: @shop_id,
-                  topic: @topic,
-                  limit: @limit,
-                  offset: [@offset - @limit, 0].max
-                ) %>
+  <% if @webhook_deliveries.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Shop</th><th>Topic</th><th>Endpoint</th><th>Status</th><th>Attempts</th><th>Next attempt</th><th>Last error</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          <% @webhook_deliveries.each do |delivery| %>
+            <tr>
+              <td class="id-cell">#<%= delivery.id %></td>
+              <td><%= link_to delivery.shop.name, shop_path(delivery.shop), class: "table-link" %></td>
+              <td><%= link_to delivery.webhook_event.topic, webhook_event_path(delivery.webhook_event), class: "mono table-link" %></td>
+              <td class="truncate-cell mono"><%= delivery.webhook_subscription.endpoint_url %></td>
+              <td><%= status_badge(delivery.status) %></td>
+              <td><%= delivery.attempt_count %></td>
+              <td class="faint"><%= format_timestamp(delivery.next_attempt_at) %></td>
+              <td class="truncate-cell"><%= delivery.last_error.presence || "—" %></td>
+              <td class="faint"><%= format_timestamp(delivery.created_at) %></td>
+              <td><%= link_to "Inspect", webhook_delivery_path(delivery), class: "row-action" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:send, size: 24) %></div>
+      <h3>No deliveries found</h3>
+      <p>Try a different status or topic filter, or publish a new event.</p>
+      <%= link_to "Publish event", new_webhook_event_path, class: "button" %>
+    </div>
   <% end %>
 
-  <% if @webhook_deliveries.size == @limit %>
-    <%= link_to "Next",
-                webhook_deliveries_path(
-                  status: @status,
-                  shop_id: @shop_id,
-                  topic: @topic,
-                  limit: @limit,
-                  offset: @offset + @limit
-                ) %>
-  <% end %>
-</nav>
+  <nav class="pagination" aria-label="Delivery pagination">
+    <% if @offset.positive? %>
+      <%= link_to webhook_deliveries_path(status: @status, shop_id: @shop_id, topic: @topic, limit: @limit, offset: [@offset - @limit, 0].max) do %>
+        <%= ui_icon(:chevron_left, size: 13) %> Previous
+      <% end %>
+    <% end %>
+    <% if @webhook_deliveries.size == @limit %>
+      <%= link_to webhook_deliveries_path(status: @status, shop_id: @shop_id, topic: @topic, limit: @limit, offset: @offset + @limit) do %>
+        Next <%= ui_icon(:chevron_right, size: 13) %>
+      <% end %>
+    <% end %>
+  </nav>
+</section>

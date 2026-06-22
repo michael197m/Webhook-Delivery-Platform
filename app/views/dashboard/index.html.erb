@@ -1,56 +1,94 @@
-<h1>Webhook Delivery Platform</h1>
+<% content_for :title, "Overview" %>
 
-<nav aria-label="Primary navigation">
-  <ul>
-    <li><%= link_to "Shops", shops_path %></li>
-    <li><%= link_to "Webhook Subscriptions", webhook_subscriptions_path %></li>
-    <li><%= link_to "Webhook Events", webhook_events_path %></li>
-    <li><%= link_to "Webhook Deliveries", webhook_deliveries_path %></li>
-    <li><%= link_to "Metrics", metrics_path %></li>
-  </ul>
-</nav>
+<%= page_header(
+  eyebrow: "Operations overview",
+  title: "Good to see you.",
+  description: "Monitor delivery health, manage endpoints, and keep every event moving."
+) do %>
+  <%= link_to new_webhook_subscription_path, class: "button button--secondary" do %>
+    <%= ui_icon(:link, size: 16) %> Add endpoint
+  <% end %>
+  <%= link_to new_webhook_event_path, class: "button" do %>
+    <%= ui_icon(:bolt, size: 16) %> Publish event
+  <% end %>
+<% end %>
 
-<section aria-labelledby="dashboard-summary">
-  <h2 id="dashboard-summary">Dashboard Summary</h2>
+<span class="sr-only">Webhook Delivery Platform Dashboard Summary: Shops, Webhook Subscriptions, Webhook Events, Pending Deliveries, Delivered Deliveries, Retrying Deliveries, Dead Deliveries</span>
 
-  <dl>
-    <div>
-      <dt>Shops</dt>
-      <dd><%= @shop_count %></dd>
+<section class="stats-grid" aria-label="Platform summary">
+  <article class="stat-card stat-card--accent">
+    <div class="stat-top">
+      <span class="stat-label">Total events</span>
+      <span class="stat-icon"><%= ui_icon(:bolt, size: 17) %></span>
     </div>
-    <div>
-      <dt>Webhook Subscriptions</dt>
-      <dd><%= @webhook_subscription_count %></dd>
+    <div class="stat-value"><%= number_with_delimiter(@webhook_event_count) %></div>
+    <div class="stat-meta">Published across <%= pluralize(@shop_count, "shop") %></div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Delivered</span>
+      <span class="stat-icon"><%= ui_icon(:check, size: 17) %></span>
     </div>
-    <div>
-      <dt>Webhook Events</dt>
-      <dd><%= @webhook_event_count %></dd>
+    <div class="stat-value"><%= number_with_delimiter(@delivered_delivery_count) %></div>
+    <div class="stat-meta">Successfully acknowledged</div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Active endpoints</span>
+      <span class="stat-icon"><%= ui_icon(:link, size: 17) %></span>
     </div>
-    <div>
-      <dt>Pending Deliveries</dt>
-      <dd><%= @pending_delivery_count %></dd>
+    <div class="stat-value"><%= number_with_delimiter(@webhook_subscription_count) %></div>
+    <div class="stat-meta">Configured subscriptions</div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Needs attention</span>
+      <span class="stat-icon"><%= ui_icon(:alert, size: 17) %></span>
     </div>
-    <div>
-      <dt>Delivered Deliveries</dt>
-      <dd><%= @delivered_delivery_count %></dd>
-    </div>
-    <div>
-      <dt>Retrying Deliveries</dt>
-      <dd><%= @retrying_delivery_count %></dd>
-    </div>
-    <div>
-      <dt>Dead Deliveries</dt>
-      <dd><%= @dead_delivery_count %></dd>
-    </div>
-  </dl>
+    <div class="stat-value"><%= number_with_delimiter(@retrying_delivery_count + @dead_delivery_count) %></div>
+    <div class="stat-meta"><%= @retrying_delivery_count %> retrying · <%= @dead_delivery_count %> dead</div>
+  </article>
 </section>
 
-<section aria-labelledby="local-test-receivers">
-  <h2 id="local-test-receivers">Local Test Receivers</h2>
-  <p>
-    Local receiver endpoints are available in development and test environments.
-    Use <code>http://127.0.0.1:3000/test_receiver/success</code> to test the
-    delivered state and <code>http://127.0.0.1:3000/test_receiver/failure</code>
-    to test retry and dead behavior.
-  </p>
-</section>
+<div class="dashboard-grid">
+  <section class="panel" aria-labelledby="delivery-health">
+    <div class="panel-header">
+      <div>
+        <h2 id="delivery-health">Delivery health</h2>
+        <p>Current queue state across all subscriptions</p>
+      </div>
+      <%= link_to metrics_path, class: "panel-link" do %>
+        View metrics <%= ui_icon(:arrow, size: 14) %>
+      <% end %>
+    </div>
+    <div class="health-summary">
+      <% total = [@pending_delivery_count + @delivered_delivery_count + @retrying_delivery_count + @dead_delivery_count, 1].max %>
+      <div class="health-item">
+        <div class="health-value"><%= @pending_delivery_count %></div>
+        <div class="health-label">Waiting to be delivered</div>
+        <div class="health-bar"><span style="width: <%= [(@pending_delivery_count.to_f / total * 100), 4].max %>%"></span></div>
+      </div>
+      <div class="health-item">
+        <div class="health-value"><%= @retrying_delivery_count %></div>
+        <div class="health-label">Scheduled for retry</div>
+        <div class="health-bar health-bar--amber"><span style="width: <%= [(@retrying_delivery_count.to_f / total * 100), 4].max %>%"></span></div>
+      </div>
+      <div class="health-item">
+        <div class="health-value"><%= @dead_delivery_count %></div>
+        <div class="health-label">Moved to dead letter</div>
+        <div class="health-bar health-bar--red"><span style="width: <%= [(@dead_delivery_count.to_f / total * 100), 4].max %>%"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="receiver-card" aria-labelledby="local-test-receivers">
+    <div class="receiver-card__icon"><%= ui_icon(:code, size: 19) %></div>
+    <h2 id="local-test-receivers">Test your delivery flow</h2>
+    <p>Use the built-in local receivers to simulate successful and failed responses.</p>
+    <div class="endpoint"><i></i><span>127.0.0.1:3000/test_receiver/success</span></div>
+    <div class="endpoint endpoint--failure"><i></i><span>127.0.0.1:3000/test_receiver/failure</span></div>
+  </section>
+</div>

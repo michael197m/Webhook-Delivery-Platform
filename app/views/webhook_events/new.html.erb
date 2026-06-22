@@ -1,33 +1,57 @@
 <% content_for :title, "Publish Webhook Event" %>
 
-<h1>Publish Webhook Event</h1>
+<%= page_header(
+  eyebrow: "Event publisher",
+  title: "Publish an event",
+  description: "Send a JSON payload to every active subscription matching the selected shop and topic."
+) %>
 
-<% if @error_message.present? %>
-  <p role="alert"><%= @error_message %></p>
-<% end %>
+<div class="form-shell">
+  <section class="panel form-card">
+    <div class="form-card__header">
+      <h2>Event details</h2>
+      <p>Events are immutable after publication.</p>
+    </div>
 
-<%= form_with model: @webhook_event do |form| %>
-  <div>
-    <%= form.label :shop_id, "Shop" %>
-    <%= form.collection_select :shop_id, @shops, :id, :name, prompt: "Select a shop" %>
-  </div>
+    <% if @error_message.present? %>
+      <div class="error-panel" role="alert"><%= @error_message %></div>
+    <% end %>
 
-  <div>
-    <%= form.label :topic %>
-    <%= form.text_field :topic, required: true %>
-  </div>
+    <%= form_with model: @webhook_event do |form| %>
+      <div class="field">
+        <%= form.label :shop_id, "Shop" %>
+        <%= form.collection_select :shop_id, @shops, :id, :name, { prompt: "Select a shop" }, required: true %>
+      </div>
+      <div class="field">
+        <%= form.label :topic %>
+        <%= form.text_field :topic, required: true, placeholder: "e.g. order.created" %>
+        <span class="field-hint">Only active subscriptions with an exact topic match receive this event.</span>
+      </div>
+      <div class="field">
+        <%= form.label :payload, "Payload JSON" %>
+        <%= form.text_area :payload, value: @payload_json, rows: 12, required: true, spellcheck: false, placeholder: "{\n  \"order_id\": 123,\n  \"status\": \"created\"\n}" %>
+      </div>
+      <div class="field">
+        <%= form.label :idempotency_key, "Idempotency key" %>
+        <%= form.text_field :idempotency_key, required: true, placeholder: "e.g. order-123-created-v1" %>
+        <span class="field-hint">Reusing this key for the same shop returns the original event instead of publishing twice.</span>
+      </div>
+      <div class="form-footer">
+        <%= form.submit "Publish event" %>
+        <%= link_to "Cancel", webhook_events_path, class: "button button--secondary" %>
+      </div>
+    <% end %>
+  </section>
 
-  <div>
-    <%= form.label :payload, "Payload JSON" %>
-    <%= form.text_area :payload, value: @payload_json, rows: 12, required: true %>
-  </div>
-
-  <div>
-    <%= form.label :idempotency_key, "Idempotency Key" %>
-    <%= form.text_field :idempotency_key, required: true %>
-  </div>
-
-  <%= form.submit "Publish Event" %>
-<% end %>
-
-<p><%= link_to "Back to Webhook Events", webhook_events_path %></p>
+  <aside class="panel form-aside">
+    <div class="stat-icon"><%= ui_icon(:code, size: 18) %></div>
+    <h3>Publishing safely</h3>
+    <p>Use stable topic names and a unique key derived from the source event.</p>
+    <ul>
+      <li>The payload must be valid JSON.</li>
+      <li>Each matching endpoint gets one delivery.</li>
+      <li>Failed requests retry automatically.</li>
+      <li>Every state change is added to the audit log.</li>
+    </ul>
+  </aside>
+</div>

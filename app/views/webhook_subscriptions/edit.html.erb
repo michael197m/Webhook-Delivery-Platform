@@ -1,43 +1,55 @@
 <% content_for :title, "Edit Webhook Subscription" %>
 
-<h1>Edit Webhook Subscription</h1>
+<%= page_header(
+  eyebrow: "Endpoint settings",
+  title: "Edit subscription",
+  description: "Update routing and throughput settings for #{@webhook_subscription.topic}."
+) %>
 
-<% if @webhook_subscription.errors.any? %>
-  <section aria-labelledby="validation-errors">
-    <h2 id="validation-errors">
-      <%= pluralize(@webhook_subscription.errors.count, "error") %>
-      prevented this webhook subscription from being saved
-    </h2>
-    <ul>
-      <% @webhook_subscription.errors.full_messages.each do |message| %>
-        <li><%= message %></li>
-      <% end %>
-    </ul>
+<div class="form-shell">
+  <section class="panel form-card">
+    <div class="form-card__header">
+      <h2>Subscription configuration</h2>
+      <p>Changes apply to new delivery attempts immediately.</p>
+    </div>
+
+    <% if @webhook_subscription.errors.any? %>
+      <section class="error-panel" aria-labelledby="validation-errors">
+        <h2 id="validation-errors"><%= pluralize(@webhook_subscription.errors.count, "error") %> prevented this subscription from being saved</h2>
+        <ul><% @webhook_subscription.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+      </section>
+    <% end %>
+
+    <%= form_with model: @webhook_subscription do |form| %>
+      <div class="field">
+        <%= form.label :topic %>
+        <%= form.text_field :topic, required: true %>
+      </div>
+      <div class="field">
+        <%= form.label :endpoint_url, "Endpoint URL" %>
+        <%= form.url_field :endpoint_url, required: true %>
+      </div>
+      <div class="field">
+        <%= form.label :max_deliveries_per_minute, "Maximum deliveries per minute" %>
+        <%= form.number_field :max_deliveries_per_minute, min: 1, required: true %>
+      </div>
+      <div class="field checkbox-field">
+        <%= form.check_box :active %>
+        <%= form.label :active do %>
+          Endpoint is active
+          <small>Inactive endpoints do not receive newly published events.</small>
+        <% end %>
+      </div>
+      <div class="form-footer">
+        <%= form.submit "Save changes" %>
+        <%= link_to "Cancel", webhook_subscription_path(@webhook_subscription), class: "button button--secondary" %>
+      </div>
+    <% end %>
   </section>
-<% end %>
 
-<%= form_with model: @webhook_subscription do |form| %>
-  <div>
-    <%= form.label :topic %>
-    <%= form.text_field :topic, required: true %>
-  </div>
-
-  <div>
-    <%= form.label :endpoint_url, "Endpoint URL" %>
-    <%= form.url_field :endpoint_url, required: true %>
-  </div>
-
-  <div>
-    <%= form.check_box :active %>
-    <%= form.label :active %>
-  </div>
-
-  <div>
-    <%= form.label :max_deliveries_per_minute, "Maximum Deliveries per Minute" %>
-    <%= form.number_field :max_deliveries_per_minute, min: 1, required: true %>
-  </div>
-
-  <%= form.submit "Update Webhook Subscription" %>
-<% end %>
-
-<p><%= link_to "Back to Webhook Subscription", webhook_subscription_path(@webhook_subscription) %></p>
+  <aside class="panel form-aside">
+    <div class="stat-icon"><%= ui_icon(:alert, size: 18) %></div>
+    <h3>Be careful with topics</h3>
+    <p>Changing the topic affects which future events match this subscription. Existing deliveries are not changed.</p>
+  </aside>
+</div>

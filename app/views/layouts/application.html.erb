@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Webhook Delivery Platform" %></title>
+    <title><%= content_for(:title) || "Relay" %> · Webhook Operations</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Webhook Delivery Platform">
@@ -22,11 +22,69 @@
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
   </head>
 
-  <body>
-    <% flash.each do |type, message| %>
-      <p role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></p>
-    <% end %>
+  <body class="<%= controller_name %>-page">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <%= link_to root_path, class: "brand" do %>
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span class="brand-copy">
+            <strong>Relay</strong>
+            <small>Webhook operations</small>
+          </span>
+        <% end %>
 
-    <%= yield %>
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <p class="nav-label">Workspace</p>
+          <% ApplicationHelper::NAV_ITEMS.each do |item| %>
+            <%= nav_item(item) %>
+          <% end %>
+        </nav>
+
+        <div class="sidebar-status">
+          <div class="sidebar-status__icon"><%= ui_icon(:activity, size: 18) %></div>
+          <div>
+            <span class="live-indicator"><i></i> System operational</span>
+            <small>Delivery workers are online</small>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="mobile-brand" aria-label="Relay">
+            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+            <strong>Relay</strong>
+          </div>
+          <div class="topbar-context">
+            <span class="context-label">Environment</span>
+            <span class="environment-pill"><i></i><%= Rails.env.capitalize %></span>
+          </div>
+          <div class="topbar-actions">
+            <%= link_to new_webhook_event_path, class: "quick-action" do %>
+              <%= ui_icon(:bolt, size: 16) %>
+              <span>Publish event</span>
+            <% end %>
+            <div class="avatar" title="Operations">OP</div>
+          </div>
+        </header>
+
+        <main class="content">
+          <% if flash.any? %>
+            <div class="flash-stack">
+              <% flash.each do |type, message| %>
+                <div class="flash flash--<%= type %>" role="<%= type == "alert" ? "alert" : "status" %>">
+                  <%= ui_icon(type == "alert" ? :alert : :check, size: 18) %>
+                  <span><%= message %></span>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <%= yield %>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

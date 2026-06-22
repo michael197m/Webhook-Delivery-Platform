@@ -1,76 +1,90 @@
 <% content_for :title, @webhook_subscription.topic %>
 
-<h1><%= @webhook_subscription.topic %></h1>
-
-<dl>
-  <div>
-    <dt>Shop</dt>
-    <dd><%= link_to @webhook_subscription.shop.name, shop_path(@webhook_subscription.shop) %></dd>
-  </div>
-  <div>
-    <dt>Topic</dt>
-    <dd><%= @webhook_subscription.topic %></dd>
-  </div>
-  <div>
-    <dt>Endpoint URL</dt>
-    <dd><%= @webhook_subscription.endpoint_url %></dd>
-  </div>
-  <div>
-    <dt>Active</dt>
-    <dd><%= @webhook_subscription.active? ? "Yes" : "No" %></dd>
-  </div>
-  <div>
-    <dt>Maximum Deliveries per Minute</dt>
-    <dd><%= @webhook_subscription.max_deliveries_per_minute %></dd>
-  </div>
-  <div>
-    <dt>Secret</dt>
-    <dd><code><%= @webhook_subscription.secret.first(6) %>••••••</code></dd>
-  </div>
-</dl>
-
-<p>
-  <%= link_to "Edit", edit_webhook_subscription_path(@webhook_subscription) %>
-  <% if @webhook_subscription.active? %>
-    <%= button_to "Deactivate",
-                  deactivate_webhook_subscription_path(@webhook_subscription),
-                  method: :post %>
-  <% else %>
-    <%= button_to "Activate",
-                  activate_webhook_subscription_path(@webhook_subscription),
-                  method: :post %>
+<%= page_header(
+  eyebrow: "Subscription details",
+  title: @webhook_subscription.topic,
+  description: "Delivery configuration and recent activity for this endpoint."
+) do %>
+  <%= status_badge(@webhook_subscription.active? ? "active" : "inactive") %>
+  <%= link_to edit_webhook_subscription_path(@webhook_subscription), class: "button button--secondary" do %>
+    <%= ui_icon(:edit, size: 15) %> Edit
   <% end %>
-  <%= link_to "Back to Webhook Subscriptions", webhook_subscriptions_path %>
-  <%= link_to "Back to Dashboard", root_path %>
-</p>
+<% end %>
 
-<section aria-labelledby="recent-deliveries">
-  <h2 id="recent-deliveries">Recent Deliveries</h2>
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Configuration</h2>
+        <p>Routing, security, and rate limit settings</p>
+      </div>
+    </div>
+    <dl class="detail-list">
+      <div class="detail-item"><dt>Shop</dt><dd><%= link_to @webhook_subscription.shop.name, shop_path(@webhook_subscription.shop) %></dd></div>
+      <div class="detail-item"><dt>Topic</dt><dd class="mono"><%= @webhook_subscription.topic %></dd></div>
+      <div class="detail-item"><dt>Endpoint URL</dt><dd class="mono"><%= @webhook_subscription.endpoint_url %></dd></div>
+      <div class="detail-item"><dt>Status</dt><dd><%= status_badge(@webhook_subscription.active? ? "active" : "inactive") %></dd></div>
+      <div class="detail-item"><dt>Maximum Deliveries per Minute</dt><dd><%= @webhook_subscription.max_deliveries_per_minute %> deliveries / minute</dd></div>
+      <div class="detail-item"><dt>Signing secret</dt><dd><code><%= @webhook_subscription.secret.first(6) %>••••••••••</code></dd></div>
+    </dl>
+  </section>
 
-  <% if @recent_deliveries.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Event</th>
-          <th scope="col">Status</th>
-          <th scope="col">Attempts</th>
-          <th scope="col">Created At</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @recent_deliveries.each do |delivery| %>
-          <tr>
-            <td><%= delivery.webhook_event.topic %></td>
-            <td><%= delivery.status %></td>
-            <td><%= delivery.attempt_count %></td>
-            <td><%= delivery.created_at.to_fs(:long) %></td>
-            <td><%= link_to "View", webhook_delivery_path(delivery) %></td>
-          </tr>
+  <aside class="panel">
+    <div class="panel-header">
+      <div><h2>Actions</h2><p>Manage endpoint availability</p></div>
+    </div>
+    <div class="side-actions">
+      <%= link_to edit_webhook_subscription_path(@webhook_subscription), class: "button button--secondary" do %>
+        <%= ui_icon(:edit, size: 15) %> Edit configuration
+      <% end %>
+      <% if @webhook_subscription.active? %>
+        <%= button_to deactivate_webhook_subscription_path(@webhook_subscription), method: :post, class: "button button--danger" do %>
+          <%= ui_icon(:x, size: 15) %> Deactivate endpoint
         <% end %>
-      </tbody>
-    </table>
+      <% else %>
+        <%= button_to activate_webhook_subscription_path(@webhook_subscription), method: :post, class: "button" do %>
+          <%= ui_icon(:check, size: 15) %> Activate endpoint
+        <% end %>
+      <% end %>
+      <%= link_to webhook_subscriptions_path, class: "button button--secondary" do %>
+        <%= ui_icon(:chevron_left, size: 15) %> All subscriptions
+      <% end %>
+    </div>
+  </aside>
+</div>
+
+<section class="panel" aria-labelledby="recent-deliveries">
+  <div class="panel-header">
+    <div>
+      <h2 id="recent-deliveries">Recent deliveries</h2>
+      <p>Latest attempts routed to this endpoint</p>
+    </div>
+    <%= link_to webhook_deliveries_path(topic: @webhook_subscription.topic), class: "panel-link" do %>
+      View all <%= ui_icon(:arrow, size: 14) %>
+    <% end %>
+  </div>
+  <% if @recent_deliveries.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>Status</th><th>Attempts</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          <% @recent_deliveries.each do |delivery| %>
+            <tr>
+              <td><span class="mono"><%= delivery.webhook_event.topic %></span></td>
+              <td><%= status_badge(delivery.status) %></td>
+              <td><%= delivery.attempt_count %></td>
+              <td class="faint"><%= format_timestamp(delivery.created_at) %></td>
+              <td><%= link_to "Inspect", webhook_delivery_path(delivery), class: "row-action" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
-    <p>No deliveries yet.</p>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:send, size: 24) %></div>
+      <h3>No deliveries yet</h3>
+      <p>Deliveries to this endpoint will appear here.</p>
+    </div>
   <% end %>
 </section>

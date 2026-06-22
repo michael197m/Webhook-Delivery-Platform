@@ -1,62 +1,82 @@
 <% content_for :title, "Metrics" %>
 
-<h1>Metrics</h1>
+<%= page_header(
+  eyebrow: "Performance",
+  title: "Delivery metrics",
+  description: "A system-wide view of delivery outcomes, attempt quality, and endpoints that need intervention."
+) %>
 
-<p><%= link_to "Back to Dashboard", root_path %></p>
-
-<section aria-labelledby="delivery-metrics">
-  <h2 id="delivery-metrics">Delivery Metrics</h2>
-  <table>
-    <tbody>
-      <tr><th scope="row">Total deliveries</th><td><%= @total_deliveries %></td></tr>
-      <tr><th scope="row">Pending deliveries</th><td><%= @pending_deliveries %></td></tr>
-      <tr><th scope="row">Delivered deliveries</th><td><%= @delivered_deliveries %></td></tr>
-      <tr><th scope="row">Retrying deliveries</th><td><%= @retrying_deliveries %></td></tr>
-      <tr><th scope="row">Dead deliveries</th><td><%= @dead_deliveries %></td></tr>
-      <tr><th scope="row">Cancelled deliveries</th><td><%= @cancelled_deliveries %></td></tr>
-    </tbody>
-  </table>
+<section class="stats-grid" aria-label="Headline metrics">
+  <article class="stat-card stat-card--accent">
+    <div class="stat-top"><span class="stat-label">Total deliveries</span><span class="stat-icon"><%= ui_icon(:send, size: 17) %></span></div>
+    <div class="stat-value"><%= number_with_delimiter(@total_deliveries) %></div>
+    <div class="stat-meta">Across every shop and endpoint</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Successful attempts</span><span class="stat-icon"><%= ui_icon(:check, size: 17) %></span></div>
+    <div class="stat-value"><%= number_with_delimiter(@successful_attempts) %></div>
+    <div class="stat-meta">HTTP requests acknowledged</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Failed attempts</span><span class="stat-icon"><%= ui_icon(:alert, size: 17) %></span></div>
+    <div class="stat-value"><%= number_with_delimiter(@failed_attempts + @timeout_attempts) %></div>
+    <div class="stat-meta"><%= @failed_attempts %> failed · <%= @timeout_attempts %> timed out</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Average latency</span><span class="stat-icon"><%= ui_icon(:clock, size: 17) %></span></div>
+    <div class="stat-value"><%= @average_duration_ms ? "#{@average_duration_ms.round}" : "—" %><% if @average_duration_ms %><small style="font-size: 13px"> ms</small><% end %></div>
+    <div class="stat-meta">Average duration across completed attempts</div>
+  </article>
 </section>
 
-<section aria-labelledby="attempt-metrics">
-  <h2 id="attempt-metrics">Attempt Metrics</h2>
-  <table>
-    <tbody>
-      <tr><th scope="row">Total delivery attempts</th><td><%= @total_attempts %></td></tr>
-      <tr><th scope="row">Successful attempts</th><td><%= @successful_attempts %></td></tr>
-      <tr><th scope="row">Failed attempts</th><td><%= @failed_attempts %></td></tr>
-      <tr><th scope="row">Timeout attempts</th><td><%= @timeout_attempts %></td></tr>
-      <tr>
-        <th scope="row">Average duration</th>
-        <td><%= @average_duration_ms ? "#{@average_duration_ms.round(2)} ms" : "—" %></td>
-      </tr>
-    </tbody>
-  </table>
-</section>
+<div class="dashboard-grid">
+  <section class="panel" aria-labelledby="delivery-breakdown">
+    <div class="panel-header"><div><h2 id="delivery-breakdown">Delivery breakdown</h2><p>Current lifecycle distribution</p></div></div>
+    <div class="metric-grid">
+      <div class="metric"><%= status_badge("delivered") %><strong><%= @delivered_deliveries %></strong><span>Delivered</span></div>
+      <div class="metric"><%= status_badge("pending") %><strong><%= @pending_deliveries %></strong><span>Pending</span></div>
+      <div class="metric"><%= status_badge("retrying") %><strong><%= @retrying_deliveries %></strong><span>Retrying</span></div>
+      <div class="metric"><%= status_badge("dead") %><strong><%= @dead_deliveries %></strong><span>Dead deliveries</span></div>
+      <div class="metric"><%= status_badge("cancelled") %><strong><%= @cancelled_deliveries %></strong><span>Cancelled</span></div>
+      <div class="metric"><%= status_badge("success") %><strong><%= @total_attempts %></strong><span>Total attempts</span></div>
+    </div>
+  </section>
 
-<section aria-labelledby="dead-subscriptions">
-  <h2 id="dead-subscriptions">Top 5 Subscriptions by Dead Deliveries</h2>
+  <section class="panel" aria-labelledby="attempt-metrics">
+    <div class="panel-header"><div><h2 id="attempt-metrics">Attempt quality</h2><p>HTTP request outcomes</p></div></div>
+    <ul class="list-stack">
+      <li class="list-row"><div class="list-row__main"><strong>Successful</strong><small>Receiver returned a 2xx status</small></div><%= status_badge(@successful_attempts) %></li>
+      <li class="list-row"><div class="list-row__main"><strong>Failed</strong><small>Non-success response or network error</small></div><%= status_badge(@failed_attempts) %></li>
+      <li class="list-row"><div class="list-row__main"><strong>Timed out</strong><small>Receiver exceeded request deadline</small></div><%= status_badge(@timeout_attempts) %></li>
+    </ul>
+  </section>
+</div>
 
+<section class="panel" aria-labelledby="dead-subscriptions">
+  <div class="panel-header">
+    <div><h2 id="dead-subscriptions">Endpoints with dead deliveries</h2><p>Top five subscriptions requiring attention</p></div>
+  </div>
   <% if @top_dead_subscriptions.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Subscription</th>
-          <th scope="col">Endpoint URL</th>
-          <th scope="col">Dead Deliveries</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @top_dead_subscriptions.each do |subscription| %>
-          <tr>
-            <td><%= link_to subscription.topic, webhook_subscription_path(subscription) %></td>
-            <td><%= subscription.endpoint_url %></td>
-            <td><%= subscription.dead_deliveries_count %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Subscription</th><th>Endpoint URL</th><th>Dead deliveries</th><th></th></tr></thead>
+        <tbody>
+          <% @top_dead_subscriptions.each do |subscription| %>
+            <tr>
+              <td><%= link_to subscription.topic, webhook_subscription_path(subscription), class: "mono table-link" %></td>
+              <td class="truncate-cell mono"><%= subscription.endpoint_url %></td>
+              <td><%= status_badge(subscription.dead_deliveries_count) %></td>
+              <td><%= link_to "Inspect", webhook_subscription_path(subscription), class: "row-action" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
-    <p>No dead deliveries.</p>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:check, size: 24) %></div>
+      <h3>No dead deliveries</h3>
+      <p>All endpoints are currently clear of dead-lettered deliveries.</p>
+    </div>
   <% end %>
 </section>

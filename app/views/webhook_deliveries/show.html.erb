@@ -1,119 +1,105 @@
 <% content_for :title, "Webhook Delivery #{@webhook_delivery.id}" %>
 
-<h1>Webhook Delivery <%= @webhook_delivery.id %></h1>
-
-<dl>
-  <div>
-    <dt>Status</dt>
-    <dd><%= @webhook_delivery.status %></dd>
-  </div>
-  <div>
-    <dt>Shop</dt>
-    <dd><%= link_to @webhook_delivery.shop.name, shop_path(@webhook_delivery.shop) %></dd>
-  </div>
-  <div>
-    <dt>Event Topic</dt>
-    <dd><%= link_to @webhook_delivery.webhook_event.topic,
-                    webhook_event_path(@webhook_delivery.webhook_event) %></dd>
-  </div>
-  <div>
-    <dt>Endpoint URL</dt>
-    <dd><%= @webhook_delivery.webhook_subscription.endpoint_url %></dd>
-  </div>
-  <div>
-    <dt>Attempt Count</dt>
-    <dd><%= @webhook_delivery.attempt_count %></dd>
-  </div>
-  <div>
-    <dt>Next Attempt At</dt>
-    <dd><%= @webhook_delivery.next_attempt_at&.to_fs(:long) || "—" %></dd>
-  </div>
-  <div>
-    <dt>Last Attempted At</dt>
-    <dd><%= @webhook_delivery.last_attempted_at&.to_fs(:long) || "—" %></dd>
-  </div>
-  <div>
-    <dt>Last Error</dt>
-    <dd><%= @webhook_delivery.last_error.presence || "—" %></dd>
-  </div>
-</dl>
-
-<p>
-  <% if @webhook_delivery.retrying? || @webhook_delivery.dead? %>
-    <%= button_to "Retry Now",
-                  retry_now_webhook_delivery_path(@webhook_delivery),
-                  method: :post %>
+<%= page_header(
+  eyebrow: "Delivery ##{@webhook_delivery.id}",
+  title: @webhook_delivery.webhook_event.topic,
+  description: "Request lifecycle for #{@webhook_delivery.webhook_subscription.endpoint_url}."
+) do %>
+  <%= status_badge(@webhook_delivery.status) %>
+  <%= link_to webhook_deliveries_path, class: "button button--secondary" do %>
+    <%= ui_icon(:chevron_left, size: 16) %> All deliveries
   <% end %>
-  <% if @webhook_delivery.pending? || @webhook_delivery.retrying? || @webhook_delivery.dead? %>
-    <%= button_to "Cancel",
-                  cancel_webhook_delivery_path(@webhook_delivery),
-                  method: :post %>
-  <% end %>
-  <%= link_to "Back to Webhook Deliveries", webhook_deliveries_path %>
-  <%= link_to "Back to Dashboard", root_path %>
-</p>
+<% end %>
 
-<section aria-labelledby="event-payload">
-  <h2 id="event-payload">Event Payload</h2>
-  <pre><code><%= JSON.pretty_generate(@webhook_delivery.webhook_event.payload) %></code></pre>
-</section>
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-header"><div><h2>Delivery details</h2><p>Current routing and lifecycle state</p></div></div>
+    <dl class="detail-list">
+      <div class="detail-item"><dt>Status</dt><dd><%= status_badge(@webhook_delivery.status) %></dd></div>
+      <div class="detail-item"><dt>Shop</dt><dd><%= link_to @webhook_delivery.shop.name, shop_path(@webhook_delivery.shop) %></dd></div>
+      <div class="detail-item"><dt>Event topic</dt><dd><%= link_to @webhook_delivery.webhook_event.topic, webhook_event_path(@webhook_delivery.webhook_event), class: "mono" %></dd></div>
+      <div class="detail-item"><dt>Attempt count</dt><dd><%= @webhook_delivery.attempt_count %></dd></div>
+      <div class="detail-item"><dt>Endpoint URL</dt><dd class="mono"><%= @webhook_delivery.webhook_subscription.endpoint_url %></dd></div>
+      <div class="detail-item"><dt>Next attempt</dt><dd><%= format_timestamp(@webhook_delivery.next_attempt_at) %></dd></div>
+      <div class="detail-item"><dt>Last attempted</dt><dd><%= format_timestamp(@webhook_delivery.last_attempted_at) %></dd></div>
+      <div class="detail-item"><dt>Last error</dt><dd><%= @webhook_delivery.last_error.presence || "—" %></dd></div>
+    </dl>
+  </section>
 
-<section aria-labelledby="audit-log">
-  <h2 id="audit-log">Audit Log</h2>
-
-  <% if @webhook_audit_logs.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Event</th>
-          <th scope="col">Message</th>
-          <th scope="col">Created At</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @webhook_audit_logs.each do |audit_log| %>
-          <tr>
-            <td><%= audit_log.event %></td>
-            <td><%= audit_log.message %></td>
-            <td><%= audit_log.created_at.to_fs(:long) %></td>
-          </tr>
+  <aside class="panel">
+    <div class="panel-header"><div><h2>Actions</h2><p>Intervene in this delivery</p></div></div>
+    <div class="side-actions">
+      <% if @webhook_delivery.retrying? || @webhook_delivery.dead? %>
+        <%= button_to retry_now_webhook_delivery_path(@webhook_delivery), method: :post, class: "button" do %>
+          <%= ui_icon(:retry, size: 15) %> Retry now
         <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p>No audit log entries yet.</p>
-  <% end %>
+      <% end %>
+      <% if @webhook_delivery.pending? || @webhook_delivery.retrying? || @webhook_delivery.dead? %>
+        <%= button_to cancel_webhook_delivery_path(@webhook_delivery), method: :post, class: "button button--danger" do %>
+          <%= ui_icon(:x, size: 15) %> Cancel delivery
+        <% end %>
+      <% end %>
+      <%= link_to webhook_event_path(@webhook_delivery.webhook_event), class: "button button--secondary" do %>
+        <%= ui_icon(:external, size: 15) %> View source event
+      <% end %>
+    </div>
+  </aside>
+</div>
+
+<section class="panel" aria-labelledby="event-payload">
+  <div class="panel-header">
+    <div><h2 id="event-payload">Event payload</h2><p>JSON body included in this request</p></div>
+    <span class="code-label"><%= ui_icon(:code, size: 14) %> JSON</span>
+  </div>
+  <div class="code-block"><pre><code><%= JSON.pretty_generate(@webhook_delivery.webhook_event.payload) %></code></pre></div>
 </section>
 
-<section aria-labelledby="delivery-attempts">
-  <h2 id="delivery-attempts">Delivery Attempts</h2>
-
+<section class="panel" aria-labelledby="delivery-attempts">
+  <div class="panel-header">
+    <div><h2 id="delivery-attempts">Delivery Attempts</h2><p>HTTP request and response history</p></div>
+    <span class="status-badge"><%= pluralize(@webhook_delivery_attempts.size, "attempt") %></span>
+  </div>
   <% if @webhook_delivery_attempts.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Status</th>
-          <th scope="col">Response Code</th>
-          <th scope="col">Error Message</th>
-          <th scope="col">Duration (ms)</th>
-          <th scope="col">Attempted At</th>
-          <th scope="col">Response Body</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @webhook_delivery_attempts.each do |attempt| %>
-          <tr>
-            <td><%= attempt.status %></td>
-            <td><%= attempt.response_code || "—" %></td>
-            <td><%= attempt.error_message.presence || "—" %></td>
-            <td><%= attempt.duration_ms || "—" %></td>
-            <td><%= attempt.attempted_at.to_fs(:long) %></td>
-            <td><%= truncate(attempt.response_body.to_s, length: 120) %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>Response</th><th>Error message</th><th>Duration</th><th>Attempted</th><th>Response body</th></tr></thead>
+        <tbody>
+          <% @webhook_delivery_attempts.each do |attempt| %>
+            <tr>
+              <td><%= status_badge(attempt.status) %></td>
+              <td><span class="mono"><%= attempt.response_code || "—" %></span></td>
+              <td class="truncate-cell"><%= attempt.error_message.presence || "—" %></td>
+              <td><%= attempt.duration_ms ? "#{attempt.duration_ms} ms" : "—" %></td>
+              <td class="faint"><%= format_timestamp(attempt.attempted_at) %></td>
+              <td class="truncate-cell mono"><%= truncate(attempt.response_body.to_s, length: 120).presence || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
-    <p>No delivery attempts yet.</p>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:clock, size: 24) %></div>
+      <h3>No attempts recorded</h3>
+      <p>This delivery has not made an HTTP request yet.</p>
+    </div>
+  <% end %>
+</section>
+
+<section class="panel" aria-labelledby="audit-log">
+  <div class="panel-header"><div><h2 id="audit-log">Audit Log</h2><p>Every state transition for this delivery</p></div></div>
+  <% if @webhook_audit_logs.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>Message</th><th>Created</th></tr></thead>
+        <tbody>
+          <% @webhook_audit_logs.each do |audit_log| %>
+            <tr><td><span class="mono"><%= audit_log.event %></span></td><td><%= audit_log.message %></td><td class="faint"><%= format_timestamp(audit_log.created_at) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state"><p>No audit log entries yet.</p></div>
   <% end %>
 </section>

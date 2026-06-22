@@ -1,33 +1,50 @@
 <% content_for :title, "Webhook Events" %>
 
-<h1>Webhook Events</h1>
+<%= page_header(
+  eyebrow: "Event stream",
+  title: "Webhook events",
+  description: "Browse every event published by your shops and inspect the deliveries created from it."
+) do %>
+  <%= link_to new_webhook_event_path, class: "button" do %>
+    <%= ui_icon(:bolt, size: 16) %> Publish new event
+  <% end %>
+<% end %>
 
-<p>
-  <%= link_to "Publish New Event", new_webhook_event_path %>
-  <%= link_to "Back to Dashboard", root_path %>
-</p>
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">ID</th>
-      <th scope="col">Shop</th>
-      <th scope="col">Topic</th>
-      <th scope="col">Idempotency Key</th>
-      <th scope="col">Created At</th>
-      <th scope="col">Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <% @webhook_events.each do |event| %>
-      <tr>
-        <td><%= event.id %></td>
-        <td><%= link_to event.shop.name, shop_path(event.shop) %></td>
-        <td><%= event.topic %></td>
-        <td><%= event.idempotency_key %></td>
-        <td><%= event.created_at.to_fs(:long) %></td>
-        <td><%= link_to "View", webhook_event_path(event) %></td>
-      </tr>
-    <% end %>
-  </tbody>
-</table>
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h2>Published events</h2>
+      <p><%= pluralize(@webhook_events.size, "event") %> in this view</p>
+    </div>
+  </div>
+  <% if @webhook_events.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Shop</th><th>Topic</th><th>Idempotency key</th><th>Published</th><th></th></tr></thead>
+        <tbody>
+          <% @webhook_events.each do |event| %>
+            <tr>
+              <td class="id-cell">#<%= event.id %></td>
+              <td><%= link_to sanitize(event.shop.name), shop_path(event.shop), class: "table-link" %></td>
+              <td><span class="mono"><%= event.topic %></span></td>
+              <td class="truncate-cell mono faint"><%= event.idempotency_key %></td>
+              <td class="faint"><%= format_timestamp(event.created_at) %></td>
+              <td>
+                <%= link_to webhook_event_path(event), class: "row-action" do %>
+                  Inspect <%= ui_icon(:arrow, size: 13) %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:bolt, size: 24) %></div>
+      <h3>No events published</h3>
+      <p>Publish an event to create deliveries for matching active subscriptions.</p>
+      <%= link_to "Publish event", new_webhook_event_path, class: "button" %>
+    </div>
+  <% end %>
+</section>

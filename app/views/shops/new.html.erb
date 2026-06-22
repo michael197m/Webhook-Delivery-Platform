@@ -1,27 +1,46 @@
 <% content_for :title, "New Shop" %>
 
-<h1>New Shop</h1>
+<%= page_header(
+  eyebrow: "Create destination",
+  title: "Add a new shop",
+  description: "A shop groups its subscriptions, events, deliveries, and audit history."
+) %>
 
-<% if @shop.errors.any? %>
-  <section aria-labelledby="validation-errors">
-    <h2 id="validation-errors">
-      <%= pluralize(@shop.errors.count, "error") %> prevented this shop from being saved
-    </h2>
-    <ul>
-      <% @shop.errors.full_messages.each do |message| %>
-        <li><%= message %></li>
-      <% end %>
-    </ul>
+<div class="form-shell">
+  <section class="panel form-card">
+    <div class="form-card__header">
+      <h2>Shop details</h2>
+      <p>Choose a clear name your team will recognize.</p>
+    </div>
+
+    <% if @shop.errors.any? %>
+      <section class="error-panel" aria-labelledby="validation-errors">
+        <h2 id="validation-errors"><%= pluralize(@shop.errors.count, "error") %> prevented this shop from being saved</h2>
+        <ul><% @shop.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+      </section>
+    <% end %>
+
+    <%= form_with model: @shop do |form| %>
+      <div class="field">
+        <%= form.label :name, "Shop name" %>
+        <%= form.text_field :name, required: true, placeholder: "e.g. Northwind Outfitters", autofocus: true %>
+        <span class="field-hint">This name appears throughout the operations dashboard.</span>
+      </div>
+      <div class="form-footer">
+        <%= form.submit "Create shop" %>
+        <%= link_to "Cancel", shops_path, class: "button button--secondary" %>
+      </div>
+    <% end %>
   </section>
-<% end %>
 
-<%= form_with model: @shop do |form| %>
-  <div>
-    <%= form.label :name %>
-    <%= form.text_field :name, required: true %>
-  </div>
-
-  <%= form.submit "Create Shop" %>
-<% end %>
-
-<p><%= link_to "Back to Shops", shops_path %></p>
+  <aside class="panel form-aside">
+    <div class="stat-icon"><%= ui_icon(:store, size: 18) %></div>
+    <h3>What happens next?</h3>
+    <p>Once the shop exists, you can connect endpoints and publish your first event.</p>
+    <ul>
+      <li>Create subscriptions for specific topics.</li>
+      <li>Publish idempotent JSON events.</li>
+      <li>Track every delivery and retry.</li>
+    </ul>
+  </aside>
+</div>

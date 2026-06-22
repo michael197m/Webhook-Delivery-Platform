@@ -1,88 +1,78 @@
 <% content_for :title, @webhook_event.topic %>
 
-<h1><%= @webhook_event.topic %></h1>
+<%= page_header(
+  eyebrow: "Event ##{@webhook_event.id}",
+  title: @webhook_event.topic,
+  description: "Published #{format_timestamp(@webhook_event.created_at)} by #{@webhook_event.shop.name}."
+) do %>
+  <%= link_to webhook_events_path, class: "button button--secondary" do %>
+    <%= ui_icon(:chevron_left, size: 16) %> All events
+  <% end %>
+<% end %>
 
-<dl>
-  <div>
-    <dt>Shop</dt>
-    <dd><%= link_to @webhook_event.shop.name, shop_path(@webhook_event.shop) %></dd>
-  </div>
-  <div>
-    <dt>Topic</dt>
-    <dd><%= @webhook_event.topic %></dd>
-  </div>
-  <div>
-    <dt>Idempotency Key</dt>
-    <dd><%= @webhook_event.idempotency_key %></dd>
-  </div>
-</dl>
-
-<section aria-labelledby="payload">
-  <h2 id="payload">Payload</h2>
-  <pre><code><%= JSON.pretty_generate(@webhook_event.payload) %></code></pre>
+<section class="panel">
+  <dl class="detail-list">
+    <div class="detail-item"><dt>Shop</dt><dd><%= link_to @webhook_event.shop.name, shop_path(@webhook_event.shop) %></dd></div>
+    <div class="detail-item"><dt>Topic</dt><dd class="mono"><%= @webhook_event.topic %></dd></div>
+    <div class="detail-item"><dt>Idempotency key</dt><dd class="mono"><%= @webhook_event.idempotency_key %></dd></div>
+    <div class="detail-item"><dt>Published at</dt><dd><%= format_timestamp(@webhook_event.created_at) %></dd></div>
+  </dl>
 </section>
 
-<section aria-labelledby="deliveries">
-  <h2 id="deliveries">Deliveries</h2>
+<section class="panel" aria-labelledby="payload">
+  <div class="panel-header">
+    <div><h2 id="payload">Event payload</h2><p>JSON body sent to matching subscriptions</p></div>
+    <span class="code-label"><%= ui_icon(:code, size: 14) %> JSON</span>
+  </div>
+  <div class="code-block"><pre><code><%= JSON.pretty_generate(@webhook_event.payload) %></code></pre></div>
+</section>
 
+<section class="panel" aria-labelledby="deliveries">
+  <div class="panel-header">
+    <div><h2 id="deliveries">Deliveries</h2><p>Endpoint delivery lifecycle for this event</p></div>
+    <span class="status-badge"><%= pluralize(@webhook_deliveries.size, "delivery") %></span>
+  </div>
   <% if @webhook_deliveries.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">ID</th>
-          <th scope="col">Subscription Endpoint</th>
-          <th scope="col">Status</th>
-          <th scope="col">Attempt Count</th>
-          <th scope="col">Next Attempt At</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @webhook_deliveries.each do |delivery| %>
-          <tr>
-            <td><%= delivery.id %></td>
-            <td><%= delivery.webhook_subscription.endpoint_url %></td>
-            <td><%= delivery.status %></td>
-            <td><%= delivery.attempt_count %></td>
-            <td><%= delivery.next_attempt_at&.to_fs(:long) || "—" %></td>
-            <td><%= link_to "View", webhook_delivery_path(delivery) %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Subscription endpoint</th><th>Status</th><th>Attempts</th><th>Next attempt</th><th></th></tr></thead>
+        <tbody>
+          <% @webhook_deliveries.each do |delivery| %>
+            <tr>
+              <td class="id-cell">#<%= delivery.id %></td>
+              <td class="truncate-cell mono"><%= delivery.webhook_subscription.endpoint_url %></td>
+              <td><%= status_badge(delivery.status) %></td>
+              <td><%= delivery.attempt_count %></td>
+              <td class="faint"><%= format_timestamp(delivery.next_attempt_at) %></td>
+              <td><%= link_to "Inspect", webhook_delivery_path(delivery), class: "row-action" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
-    <p>No deliveries were created for this event.</p>
+    <div class="empty-state">
+      <div class="empty-state__icon"><%= ui_icon(:send, size: 24) %></div>
+      <h3>No deliveries created</h3>
+      <p>No active subscriptions matched this event’s shop and topic.</p>
+    </div>
   <% end %>
 </section>
 
-<section aria-labelledby="audit-log">
-  <h2 id="audit-log">Audit Log</h2>
-
+<section class="panel" aria-labelledby="audit-log">
+  <div class="panel-header"><div><h2 id="audit-log">Audit Log</h2><p>Immutable event lifecycle history</p></div></div>
   <% if @webhook_audit_logs.any? %>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Event</th>
-          <th scope="col">Message</th>
-          <th scope="col">Created At</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @webhook_audit_logs.each do |audit_log| %>
-          <tr>
-            <td><%= audit_log.event %></td>
-            <td><%= audit_log.message %></td>
-            <td><%= audit_log.created_at.to_fs(:long) %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>Message</th><th>Created</th></tr></thead>
+        <tbody>
+          <% @webhook_audit_logs.each do |audit_log| %>
+            <tr><td><span class="mono"><%= audit_log.event %></span></td><td><%= audit_log.message %></td><td class="faint"><%= format_timestamp(audit_log.created_at) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
-    <p>No audit log entries yet.</p>
+    <div class="empty-state"><p>No audit log entries yet.</p></div>
   <% end %>
 </section>
-
-<p>
-  <%= link_to "Back to Webhook Events", webhook_events_path %>
-  <%= link_to "Back to Dashboard", root_path %>
-</p>
