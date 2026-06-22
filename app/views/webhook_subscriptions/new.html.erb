@@ -1,0 +1,53 @@
+<% content_for :title, "New Webhook Subscription" %>
+
+<h1>New Webhook Subscription</h1>
+
+<% if @webhook_subscription.errors.any? %>
+  <section aria-labelledby="validation-errors">
+    <h2 id="validation-errors">
+      <%= pluralize(@webhook_subscription.errors.count, "error") %>
+      prevented this webhook subscription from being saved
+    </h2>
+    <ul>
+      <% @webhook_subscription.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<%= form_with model: @webhook_subscription do |form| %>
+  <div>
+    <%= form.label :shop_id, "Shop" %>
+    <%= form.collection_select :shop_id, @shops, :id, :name, prompt: "Select a shop" %>
+  </div>
+
+  <div>
+    <%= form.label :topic %>
+    <%= form.text_field :topic, required: true %>
+  </div>
+
+  <div>
+    <%= form.label :endpoint_url, "Endpoint URL" %>
+    <%= form.url_field :endpoint_url, required: true %>
+  </div>
+
+  <div>
+    <%= form.check_box :active %>
+    <%= form.label :active %>
+  </div>
+
+  <div>
+    <%= form.label :max_deliveries_per_minute, "Maximum Deliveries per Minute" %>
+    <%= form.number_field :max_deliveries_per_minute, min: 1, required: true %>
+  </div>
+
+  <div>
+    <%= form.label :secret, "Secret (optional)" %>
+    <%= form.password_field :secret, autocomplete: "new-password" %>
+  </div>
+
+  <%= form.submit "Create Webhook Subscription" %>
+<% end %>
+
+<p><%= link_to "Back to Webhook Subscriptions", webhook_subscriptions_path %></p>

@@ -1,0 +1,88 @@
+<% content_for :title, @webhook_event.topic %>
+
+<h1><%= @webhook_event.topic %></h1>
+
+<dl>
+  <div>
+    <dt>Shop</dt>
+    <dd><%= link_to @webhook_event.shop.name, shop_path(@webhook_event.shop) %></dd>
+  </div>
+  <div>
+    <dt>Topic</dt>
+    <dd><%= @webhook_event.topic %></dd>
+  </div>
+  <div>
+    <dt>Idempotency Key</dt>
+    <dd><%= @webhook_event.idempotency_key %></dd>
+  </div>
+</dl>
+
+<section aria-labelledby="payload">
+  <h2 id="payload">Payload</h2>
+  <pre><code><%= JSON.pretty_generate(@webhook_event.payload) %></code></pre>
+</section>
+
+<section aria-labelledby="deliveries">
+  <h2 id="deliveries">Deliveries</h2>
+
+  <% if @webhook_deliveries.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Subscription Endpoint</th>
+          <th scope="col">Status</th>
+          <th scope="col">Attempt Count</th>
+          <th scope="col">Next Attempt At</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @webhook_deliveries.each do |delivery| %>
+          <tr>
+            <td><%= delivery.id %></td>
+            <td><%= delivery.webhook_subscription.endpoint_url %></td>
+            <td><%= delivery.status %></td>
+            <td><%= delivery.attempt_count %></td>
+            <td><%= delivery.next_attempt_at&.to_fs(:long) || "—" %></td>
+            <td><%= link_to "View", webhook_delivery_path(delivery) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No deliveries were created for this event.</p>
+  <% end %>
+</section>
+
+<section aria-labelledby="audit-log">
+  <h2 id="audit-log">Audit Log</h2>
+
+  <% if @webhook_audit_logs.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Event</th>
+          <th scope="col">Message</th>
+          <th scope="col">Created At</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @webhook_audit_logs.each do |audit_log| %>
+          <tr>
+            <td><%= audit_log.event %></td>
+            <td><%= audit_log.message %></td>
+            <td><%= audit_log.created_at.to_fs(:long) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No audit log entries yet.</p>
+  <% end %>
+</section>
+
+<p>
+  <%= link_to "Back to Webhook Events", webhook_events_path %>
+  <%= link_to "Back to Dashboard", root_path %>
+</p>

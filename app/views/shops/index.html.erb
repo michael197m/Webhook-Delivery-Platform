@@ -1,0 +1,25 @@
+<% content_for :title, "Shops" %>
+
+<h1>Shops</h1>
+
+<p>
+  <%= link_to "New Shop", new_shop_path %>
+  <%= link_to "Back to Dashboard", root_path %>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @shops.each do |shop| %>
+      <tr>
+        <td><%= shop.name %></td>
+        <td><%= link_to "View", shop_path(shop) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,56 @@
+<h1>Webhook Delivery Platform</h1>
+
+<nav aria-label="Primary navigation">
+  <ul>
+    <li><%= link_to "Shops", shops_path %></li>
+    <li><%= link_to "Webhook Subscriptions", webhook_subscriptions_path %></li>
+    <li><%= link_to "Webhook Events", webhook_events_path %></li>
+    <li><%= link_to "Webhook Deliveries", webhook_deliveries_path %></li>
+    <li><%= link_to "Metrics", metrics_path %></li>
+  </ul>
+</nav>
+
+<section aria-labelledby="dashboard-summary">
+  <h2 id="dashboard-summary">Dashboard Summary</h2>
+
+  <dl>
+    <div>
+      <dt>Shops</dt>
+      <dd><%= @shop_count %></dd>
+    </div>
+    <div>
+      <dt>Webhook Subscriptions</dt>
+      <dd><%= @webhook_subscription_count %></dd>
+    </div>
+    <div>
+      <dt>Webhook Events</dt>
+      <dd><%= @webhook_event_count %></dd>
+    </div>
+    <div>
+      <dt>Pending Deliveries</dt>
+      <dd><%= @pending_delivery_count %></dd>
+    </div>
+    <div>
+      <dt>Delivered Deliveries</dt>
+      <dd><%= @delivered_delivery_count %></dd>
+    </div>
+    <div>
+      <dt>Retrying Deliveries</dt>
+      <dd><%= @retrying_delivery_count %></dd>
+    </div>
+    <div>
+      <dt>Dead Deliveries</dt>
+      <dd><%= @dead_delivery_count %></dd>
+    </div>
+  </dl>
+</section>
+
+<section aria-labelledby="local-test-receivers">
+  <h2 id="local-test-receivers">Local Test Receivers</h2>
+  <p>
+    Local receiver endpoints are available in development and test environments.
+    Use <code>http://127.0.0.1:3000/test_receiver/success</code> to test the
+    delivered state and <code>http://127.0.0.1:3000/test_receiver/failure</code>
+    to test retry and dead behavior.
+  </p>
+</section>

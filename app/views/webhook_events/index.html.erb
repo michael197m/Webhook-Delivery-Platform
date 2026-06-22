@@ -1,0 +1,33 @@
+<% content_for :title, "Webhook Events" %>
+
+<h1>Webhook Events</h1>
+
+<p>
+  <%= link_to "Publish New Event", new_webhook_event_path %>
+  <%= link_to "Back to Dashboard", root_path %>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">ID</th>
+      <th scope="col">Shop</th>
+      <th scope="col">Topic</th>
+      <th scope="col">Idempotency Key</th>
+      <th scope="col">Created At</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @webhook_events.each do |event| %>
+      <tr>
+        <td><%= event.id %></td>
+        <td><%= link_to event.shop.name, shop_path(event.shop) %></td>
+        <td><%= event.topic %></td>
+        <td><%= event.idempotency_key %></td>
+        <td><%= event.created_at.to_fs(:long) %></td>
+        <td><%= link_to "View", webhook_event_path(event) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

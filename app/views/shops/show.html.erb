@@ -1,0 +1,45 @@
+<% content_for :title, @shop.name %>
+
+<h1><%= @shop.name %></h1>
+
+<p>
+  <%= link_to "Create Webhook Subscription",
+              new_webhook_subscription_path(shop_id: @shop.id) %>
+  <%= link_to "Back to Shops", shops_path %>
+  <%= link_to "Back to Dashboard", root_path %>
+</p>
+
+<section aria-labelledby="subscriptions">
+  <h2 id="subscriptions">Webhook Subscriptions</h2>
+
+  <% if @webhook_subscriptions.any? %>
+    <ul>
+      <% @webhook_subscriptions.each do |subscription| %>
+        <li>
+          <strong><%= link_to subscription.topic, webhook_subscription_path(subscription) %></strong>
+          — <%= subscription.endpoint_url %>
+          (<%= subscription.active? ? "Active" : "Inactive" %>)
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p>No webhook subscriptions yet.</p>
+  <% end %>
+</section>
+
+<section aria-labelledby="recent-events">
+  <h2 id="recent-events">Recent Webhook Events</h2>
+
+  <% if @webhook_events.any? %>
+    <ul>
+      <% @webhook_events.each do |event| %>
+        <li>
+          <strong><%= event.topic %></strong>
+          — <%= event.created_at.to_fs(:long) %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p>No webhook events yet.</p>
+  <% end %>
+</section>

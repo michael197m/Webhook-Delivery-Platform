@@ -1,0 +1,62 @@
+<% content_for :title, "Metrics" %>
+
+<h1>Metrics</h1>
+
+<p><%= link_to "Back to Dashboard", root_path %></p>
+
+<section aria-labelledby="delivery-metrics">
+  <h2 id="delivery-metrics">Delivery Metrics</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Total deliveries</th><td><%= @total_deliveries %></td></tr>
+      <tr><th scope="row">Pending deliveries</th><td><%= @pending_deliveries %></td></tr>
+      <tr><th scope="row">Delivered deliveries</th><td><%= @delivered_deliveries %></td></tr>
+      <tr><th scope="row">Retrying deliveries</th><td><%= @retrying_deliveries %></td></tr>
+      <tr><th scope="row">Dead deliveries</th><td><%= @dead_deliveries %></td></tr>
+      <tr><th scope="row">Cancelled deliveries</th><td><%= @cancelled_deliveries %></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="attempt-metrics">
+  <h2 id="attempt-metrics">Attempt Metrics</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Total delivery attempts</th><td><%= @total_attempts %></td></tr>
+      <tr><th scope="row">Successful attempts</th><td><%= @successful_attempts %></td></tr>
+      <tr><th scope="row">Failed attempts</th><td><%= @failed_attempts %></td></tr>
+      <tr><th scope="row">Timeout attempts</th><td><%= @timeout_attempts %></td></tr>
+      <tr>
+        <th scope="row">Average duration</th>
+        <td><%= @average_duration_ms ? "#{@average_duration_ms.round(2)} ms" : "—" %></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="dead-subscriptions">
+  <h2 id="dead-subscriptions">Top 5 Subscriptions by Dead Deliveries</h2>
+
+  <% if @top_dead_subscriptions.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Subscription</th>
+          <th scope="col">Endpoint URL</th>
+          <th scope="col">Dead Deliveries</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @top_dead_subscriptions.each do |subscription| %>
+          <tr>
+            <td><%= link_to subscription.topic, webhook_subscription_path(subscription) %></td>
+            <td><%= subscription.endpoint_url %></td>
+            <td><%= subscription.dead_deliveries_count %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No dead deliveries.</p>
+  <% end %>
+</section>

@@ -1,0 +1,33 @@
+<% content_for :title, "Publish Webhook Event" %>
+
+<h1>Publish Webhook Event</h1>
+
+<% if @error_message.present? %>
+  <p role="alert"><%= @error_message %></p>
+<% end %>
+
+<%= form_with model: @webhook_event do |form| %>
+  <div>
+    <%= form.label :shop_id, "Shop" %>
+    <%= form.collection_select :shop_id, @shops, :id, :name, prompt: "Select a shop" %>
+  </div>
+
+  <div>
+    <%= form.label :topic %>
+    <%= form.text_field :topic, required: true %>
+  </div>
+
+  <div>
+    <%= form.label :payload, "Payload JSON" %>
+    <%= form.text_area :payload, value: @payload_json, rows: 12, required: true %>
+  </div>
+
+  <div>
+    <%= form.label :idempotency_key, "Idempotency Key" %>
+    <%= form.text_field :idempotency_key, required: true %>
+  </div>
+
+  <%= form.submit "Publish Event" %>
+<% end %>
+
+<p><%= link_to "Back to Webhook Events", webhook_events_path %></p>

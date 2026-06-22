@@ -1,0 +1,76 @@
+<% content_for :title, @webhook_subscription.topic %>
+
+<h1><%= @webhook_subscription.topic %></h1>
+
+<dl>
+  <div>
+    <dt>Shop</dt>
+    <dd><%= link_to @webhook_subscription.shop.name, shop_path(@webhook_subscription.shop) %></dd>
+  </div>
+  <div>
+    <dt>Topic</dt>
+    <dd><%= @webhook_subscription.topic %></dd>
+  </div>
+  <div>
+    <dt>Endpoint URL</dt>
+    <dd><%= @webhook_subscription.endpoint_url %></dd>
+  </div>
+  <div>
+    <dt>Active</dt>
+    <dd><%= @webhook_subscription.active? ? "Yes" : "No" %></dd>
+  </div>
+  <div>
+    <dt>Maximum Deliveries per Minute</dt>
+    <dd><%= @webhook_subscription.max_deliveries_per_minute %></dd>
+  </div>
+  <div>
+    <dt>Secret</dt>
+    <dd><code><%= @webhook_subscription.secret.first(6) %>••••••</code></dd>
+  </div>
+</dl>
+
+<p>
+  <%= link_to "Edit", edit_webhook_subscription_path(@webhook_subscription) %>
+  <% if @webhook_subscription.active? %>
+    <%= button_to "Deactivate",
+                  deactivate_webhook_subscription_path(@webhook_subscription),
+                  method: :post %>
+  <% else %>
+    <%= button_to "Activate",
+                  activate_webhook_subscription_path(@webhook_subscription),
+                  method: :post %>
+  <% end %>
+  <%= link_to "Back to Webhook Subscriptions", webhook_subscriptions_path %>
+  <%= link_to "Back to Dashboard", root_path %>
+</p>
+
+<section aria-labelledby="recent-deliveries">
+  <h2 id="recent-deliveries">Recent Deliveries</h2>
+
+  <% if @recent_deliveries.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Event</th>
+          <th scope="col">Status</th>
+          <th scope="col">Attempts</th>
+          <th scope="col">Created At</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @recent_deliveries.each do |delivery| %>
+          <tr>
+            <td><%= delivery.webhook_event.topic %></td>
+            <td><%= delivery.status %></td>
+            <td><%= delivery.attempt_count %></td>
+            <td><%= delivery.created_at.to_fs(:long) %></td>
+            <td><%= link_to "View", webhook_delivery_path(delivery) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No deliveries yet.</p>
+  <% end %>
+</section>

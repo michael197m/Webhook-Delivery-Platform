@@ -1,0 +1,27 @@
+<% content_for :title, "New Shop" %>
+
+<h1>New Shop</h1>
+
+<% if @shop.errors.any? %>
+  <section aria-labelledby="validation-errors">
+    <h2 id="validation-errors">
+      <%= pluralize(@shop.errors.count, "error") %> prevented this shop from being saved
+    </h2>
+    <ul>
+      <% @shop.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<%= form_with model: @shop do |form| %>
+  <div>
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true %>
+  </div>
+
+  <%= form.submit "Create Shop" %>
+<% end %>
+
+<p><%= link_to "Back to Shops", shops_path %></p>

@@ -1,0 +1,55 @@
+plugins:
+  - rubocop-rails
+
+AllCops:
+  CacheRootDirectory: tmp/rubocop_cache
+  NewCops: enable
+  SuggestExtensions: false
+
+Bundler/OrderedGems:
+  Enabled: false
+
+Layout/SpaceInsideArrayLiteralBrackets:
+  Enabled: false
+
+Layout/SpaceInsidePercentLiteralDelimiters:
+  Enabled: false
+
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+
+Metrics/AbcSize:
+  Exclude:
+    - "app/controllers/webhook_deliveries_controller.rb"
+
+Metrics/ClassLength:
+  Exclude:
+    - "app/controllers/webhook_deliveries_controller.rb"
+    - "app/controllers/webhook_events_controller.rb"
+    - "app/services/webhooks/deliver.rb"
+    - "app/services/webhooks/publish_event.rb"
+
+Metrics/MethodLength:
+  Exclude:
+    - "app/controllers/webhook_deliveries_controller.rb"
+    - "app/controllers/webhook_events_controller.rb"
+    - "db/migrate/**/*"
+
+Style/BlockComments:
+  Enabled: false
+
+Style/Documentation:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+Style/GlobalStdStream:
+  Enabled: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/SymbolArray:
+  Enabled: false
